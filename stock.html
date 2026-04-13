@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة المخزون | متجر RIX</title>
+
+<style>
+body { font-family: Arial, sans-serif; }
+
+header {
+  display:flex;
+  justify-content:space-between;
+  padding:10px 20px;
+  background:#f5f5f5;
+}
+
+.logo { font-weight:bold; font-size:18px; }
+
+.stock-link {
+  margin-left:10px;
+  text-decoration:none;
+  color:#333;
+}
+
+#globalAlert {
+  background:#ffe5e5;
+  color:#d8000c;
+  padding:10px;
+  border:1px solid #d8000c;
+  border-radius:5px;
+  margin-bottom:15px;
+  display:none;
+}
+
+.card {
+  border:1px solid #ddd;
+  padding:10px;
+  margin:10px;
+  border-radius:5px;
+  width:200px;
+  display:inline-block;
+  text-align:center;
+}
+
+.card img { width:100%; }
+
+button {
+  margin-top:5px;
+  padding:5px 10px;
+  border:none;
+  border-radius:3px;
+  cursor:pointer;
+}
+
+.refill { background:#28a745; color:white; }
+.withdraw { background:#007bff; color:white; }
+.delete { background:#d8000c; color:white; }
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">متجر RIX</div>
+  <div>
+    <a href="index.html" class="stock-link">🏠 الرئيسية</a>
+    <a href="stock.html" class="stock-link">📦 المخزون</a>
+  </div>
+</header>
+
+<main>
+<div id="globalAlert"></div>
+<section id="stockPage"></section>
+</main>
+
+<script>
+
+// ================= منتجات افتراضية (بالآلاف) =================
+const defaultProducts = [
+  {id:1,name:"احمر شفاه",price:45,stock:5,warehouse:12000,img:"R5.jpg"},
+  {id:2,name:"فاونديشن",price:120,stock:3,warehouse:25000,img:"R2.jpg"},
+  {id:3,name:"ظلال عيون",price:50,stock:0,warehouse:18000,img:"R4.jpg"},
+  {id:4,name:"بلاشر",price:60,stock:6,warehouse:32000,img:"R3.jpg"},
+  {id:5,name:"كونسلر",price:35,stock:0,warehouse:15000,img:"R1.jpg"}
+];
+
+// ================= تحميل آمن =================
+let products = [];
+
+function loadProducts() {
+  const saved = localStorage.getItem("products");
+
+  if (!saved) {
+    products = defaultProducts;
+  } else {
+    try {
+      const parsed = JSON.parse(saved);
+
+      products = parsed.map(p => ({
+        id: p.id,
+        name: p.name,
+        price: p.price,
+        img: p.img,
+
+        stock: Number(p.stock) || 0,
+
+        // 👇 أهم إصلاح: إذا صفر يرجع الافتراضي بالآلاف
+        warehouse: Number(p.warehouse) > 0 ? Number(p.warehouse) : 10000
+      }));
+
+    } catch {
+      products = defaultProducts;
+    }
+  }
+
+  save();
+}
+
+function save() {
+  localStorage.setItem("products", JSON.stringify(products));
+}
+
+// ================= عرض =================
+function renderStock() {
+  const container = document.getElementById("stockPage");
+  const alertBox = document.getElementById("globalAlert");
+
+  const out = products.filter(p => p.stock === 0);
+
+  if (out.length > 0) {
+    alertBox.style.display = "block";
+    alertBox.innerHTML = "⚠️ نفد العرض: " + out.map(p => p.name).join(", ");
+  } else {
+    alertBox.style.display = "none";
+  }
+
+  container.innerHTML = products.map(p => `
+    <div class="card">
+      <img src="${p.img}">
+      <h3>${p.name}</h3>
+      <p>${p.price} ريال</p>
+
+      <p>🛒 المعروض: ${p.stock}</p>
+      <p>🏬 المستودع: ${p.warehouse}</p>
+
+      <button class="withdraw" onclick="withdrawStock(${p.id})">سحب</button>
+      <button class="refill" onclick="refillStock(${p.id})">تعبئة</button>
+      <button class="delete" onclick="deleteProduct(${p.id})">حذف</button>
+    </div>
+  `).join("");
+}
+
+// ================= سحب =================
+function withdrawStock(id) {
+  const p = products.find(x => x.id === id);
+
+  let amount = Number(prompt(`🏬 المستودع: ${p.warehouse}\nكم تسحب؟`));
+
+  if (!amount || amount <= 0) return;
+  if (amount > p.warehouse) return alert("❌ ما يكفي");
+
+  p.warehouse -= amount;
+  p.stock += amount;
+
+  save();
+  renderStock();
+}
+
+// ================= تعبئة =================
+function refillStock(id) {
+  const p = products.find(x => x.id === id);
+
+  let amount = Number(prompt(`🛒 المعروض: ${p.stock}\nكم تضيف؟`));
+
+  if (!amount || amount <= 0) return;
+
+  p.stock += amount;
+
+  save();
+  renderStock();
+}
+
+// ================= حذف =================
+function deleteProduct(id) {
+  if (!confirm("حذف المنتج؟")) return;
+
+  products = products.filter(p => p.id !== id);
+
+  save();
+  renderStock();
+}
+
+// تشغيل
+loadProducts();
+renderStock();
+
+</script>
+
+</body>
+</html>

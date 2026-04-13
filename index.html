@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>متجر RIX</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .alert-box { color: red; font-weight: bold; margin: 5px 0; display: none; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+</style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+<header class="header">
+    <div class="header-left">
+        <div class="logo">RIXA</div>
+    </div>
+
+    <div class="header-center">
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="ابحثي عن منتج...">
+        </div>
+    </div>
+
+    <div class="header-right">
+        <a href="stock.html" class="stock-link">📦 المخزون</a>
+        <a href="#">🛒 السلة <span id="cartCount">0</span></a>
+    </div>
+</header>
+
+<!-- HERO MAIN IMAGE -->
+<section class="hero">
+    <div class="hero-text">
+        <h1>RIXA</h1>
+        <p>هنا ما تبحث عنه بأفضل سعر وجودة</p>
+        <button>تسوق الآن</button>
+    </div>
+    <img src="photo_٢٠٢٦-٠٣-٣٠_١٨-٥١-١٠.jpg" alt="Hero Image">
+</section>
+
+<!-- SLIDER BANNER -->
+<div class="slider">
+    <div class="slide slide1">
+        <img src="IMG_4005.PNG" alt="Slide 1">
+    </div>
+    <div class="slide slide2">
+        <img src="IMG_4019.PNG" alt="Slide 2">
+    </div>
+    <div class="slide">
+        <img src="photo_2026-03-30_19-03-39.jpg" alt="Slide 3">
+    </div>
+</div>
+
+<!-- PRODUCTS SECTION -->
+
+<!-- PRODUCTS SECTION -->
+<main>
+    <h2 class="section-title">المنتجات</h2>
+
+    <div class="filters">
+        <select id="brandFilter">
+            <option value="all">كل البراندات</option>
+            <option value="LOCA">LOCA</option>
+            <option value="FLORMAR">FLORMAR</option>
+            <option value="ELF">ELF</option>
+        </select>
+
+        <select id="categoryFilter">
+            <option value="all">كل الأقسام</option>
+            <option value="lips">الشفاه</option>
+            <option value="face">الوجه</option>
+            <option value="blush">البلاشر</option>
+            <option value="eyes">العيون</option>
+        </select>
+    </div>
+
+    <div class="products" id="products"></div>
+</main>
+
+<footer>
+    © 2026 متجر RIX - جميع الحقوق محفوظة<a href="privacy.html">الشروط والأحكام</a>
+</footer>
+<script>
+let products = [];
+let cart = [];
+
+// ✅ تحميل المنتجات من نفس المصدر
+function loadProducts() {
+  const saved = localStorage.getItem("products");
+
+  if (saved) {
+    products = JSON.parse(saved);
+  } else {
+    products = [
+      {id:1, name:"احمر شفاه", brand:"FLORMAR", category:"lips", price:45, stock:5, img:"R5.jpg"},
+      {id:2, name:"فاونديشن", brand:"ELF", category:"face", price:120, stock:3, img:"R2.jpg"},
+      {id:3, name:"ظلال عيون", brand:"FLORMAR", category:"eyes", price:50, stock:4, img:"R4.jpg"},
+      {id:4, name:"بلاشر", brand:"ELF", category:"blush", price:60, stock:6, img:"R3.jpg"},
+      {id:5, name:"كونسلر", brand:"LOCA", category:"face", price:35, stock:7, img:"R1.jpg"}
+    ];
+    localStorage.setItem("products", JSON.stringify(products));
+  }
+}
+
+// عرض المنتجات
+function renderProducts() {
+  const brand = document.getElementById("brandFilter").value;
+  const category = document.getElementById("categoryFilter").value;
+
+  const filtered = products.filter(p =>
+    (brand === "all" || p.brand === brand) &&
+    (category === "all" || p.category === category)
+  );
+
+  const container = document.getElementById("products");
+  container.innerHTML = filtered.map(p => `
+    <div class="card">
+      <img src="${p.img}" style="width:100%">
+      <h3>${p.name}</h3>
+      <p>${p.price} ريال</p>
+      <p>${p.stock > 0 ? `متوفر (${p.stock})` : "نفدت الكمية"}</p>
+
+      <button onclick="addToCart(${p.id})" ${p.stock === 0 ? "disabled" : ""}>
+        ${p.stock === 0 ? "غير متوفر" : "أضف للسلة"}
+      </button>
+    </div>
+  `).join("");
+}
+
+// ✅ شراء = ينقص من المخزون الحقيقي
+function addToCart(id) {
+  const product = products.find(p => p.id === id);
+  if(!product || product.stock === 0) return;
+
+  product.stock--;
+  cart.push(product);
+
+  localStorage.setItem("products", JSON.stringify(products)); // 🔥 مهم
+
+  updateCart();
+  renderProducts();
+}
+
+// تحديث السلة
+function updateCart() {
+  document.getElementById("cartCount").innerText = cart.length;
+}
+
+// فلترة
+document.getElementById("brandFilter").addEventListener("change", renderProducts);
+document.getElementById("categoryFilter").addEventListener("change", renderProducts);
+
+// تشغيل
+loadProducts();
+renderProducts();
+
+// سلايدر
+let slides = document.querySelectorAll(".slide");
+let index = 0;
+
+function autoSlider() {
+  slides[index].classList.remove("active");
+  index = (index + 1) % slides.length;
+  slides[index].classList.add("active");
+}
+setInterval(autoSlider, 3000);
+
+// ✅ تحديث مباشر إذا تغير المخزون من صفحة ثانية
+window.addEventListener("storage",(e)=>{
+  if(e.key==="products"){
+    products = JSON.parse(e.newValue);
+    renderProducts();
+  }
+});
+</script>
+
+</body>
+</html>
